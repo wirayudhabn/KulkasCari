@@ -1,0 +1,34 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KulkasCari</title><style>
+body{margin:0;background:#1f2023;color:#bfc1c5;font:14px/1.55 Arial,sans-serif}a{color:#99c3ff;text-decoration:none}
+header{display:flex;gap:28px;align-items:center;padding:24px 28px;border-bottom:1px solid #3c4043;flex-wrap:wrap}header b{font-size:24px;color:#e8e8e8}
+form{display:flex;flex:1;max-width:700px;background:#303134;border-radius:28px;padding:4px 10px 4px 22px}
+input{flex:1;min-width:0;background:none;border:0;color:#fff;font-size:16px;padding:11px 0;outline:0}form:focus-within{outline:2px solid #99c3ff}
+button{background:none;border:1px solid #5f6368;color:#e8e8e8;border-radius:20px;padding:6px 16px;cursor:pointer}form button{border:0}
+main{max-width:1100px;padding:16px 28px}.chip{display:inline-block;border:1px solid #5f6368;border-radius:16px;padding:2px 12px;margin:0 6px 6px 0}
+#ai{display:flex;gap:28px;flex-wrap:wrap;border-bottom:1px solid #3c4043;padding:12px 0 20px}#ai>div{flex:1 1 420px}aside{flex:0 1 300px;background:#28292c;border-radius:14px;padding:14px}
+.res{max-width:650px;margin:26px 0}.res h3{font-size:20px;font-weight:400;margin:2px 0}.url{font-size:12px;overflow-wrap:anywhere}p{margin:4px 0}
+</style></head><body>
+<header><b>KulkasCari</b><form id="f"><input id="q" placeholder="ayam kunyit serai tanpa santan" maxlength="200" aria-label="Cari resep"><button type="button" id="x" aria-label="Hapus">✕</button><button aria-label="Cari">🔍</button></form></header>
+<main><div id="chips"></div><section id="ai" hidden></section><div id="list"></div><button id="more" hidden>Hasil lainnya</button></main>
+<script>
+const $=id=>document.getElementById(id);let q='',n=0;
+function el(tag,text,parent,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;parent.append(e);return e}
+function link(r,parent){const a=el('a',r.judul,parent);if(/^https?:/.test(r.url))a.href=r.url;else if(r.url.startsWith('/'))a.href='https://cookpad.com'+r.url;a.target='_blank';return a}
+async function get(u){const r=await fetch(u);if(!r.ok)throw Error();return r.json()}
+async function muat(){const saat=q;const d=await get(`/api/search?q=${encodeURIComponent(q)}&mulai=${n}`);if(saat!==q)return;
+ if(!n){d.chip.forEach(c=>el('span',c,$('chips'),'chip'));d.pantangan.forEach(c=>el('span','tanpa '+c,$('chips'),'chip'));
+  el('p',d.total?`${d.total} resep ditemukan`:'Tidak ada resep yang cocok. Coba tulis nama bahan, misalnya "tempe cabai".',$('list'));
+  if(d.pantangan.length)el('p','Filter pantangan tidak menjamin bebas alergen. Periksa lagi bahannya.',$('list'));if(d.total)ringkas(saat)}
+ d.hasil.forEach(r=>{const x=el('article','',$('list'),'res');el('div',r.url||r.id,x,'url');link(r,el('h3','',x));
+  el('p',`Bahan punya: ${r.punya.join(', ')||'-'}`,x);el('p',`Kurang: ${r.kurang.join(', ')||'-'}`,x)});
+ n+=d.hasil.length;$('more').hidden=n>=d.total}
+async function ringkas(saat){const s=$('ai');s.hidden=false;s.textContent='Membuat ringkasan…';
+ try{const d=await get('/api/summary?q='+encodeURIComponent(saat));if(saat!==q)return;s.textContent='';const kiri=el('div','',s),a=d.ringkasan,r=d.sumber[0];
+  el('h3',a.mode==='AI'?'✦ Ringkasan AI':'Checklist bahan (tanpa AI)',kiri);el('p',a.teks,kiri);
+  const t=el('button','Tampilkan lainnya',kiri),lagi=el('ol','',kiri);lagi.hidden=true;r.langkah.forEach(l=>el('li',l,lagi));t.onclick=()=>{lagi.hidden=!lagi.hidden;t.textContent=lagi.hidden?'Tampilkan lainnya':'Sembunyikan'};
+  const p=el('aside','',s);el('b','Sumber',p);d.sumber.forEach(x=>{const y=el('p',`[${x.id}] `,p);link(x,y)})}catch{s.textContent='Ringkasan gagal dimuat.'}}
+function cari(v){q=v.trim();n=0;$('chips').textContent=$('list').textContent='';$('ai').hidden=true;$('more').hidden=true;if(q)muat().catch(()=>el('p','Pencarian gagal. Pastikan server berjalan.',$('list')))}
+$('f').onsubmit=e=>{e.preventDefault();history.pushState(0,'','?q='+encodeURIComponent($('q').value));cari($('q').value)};
+$('x').onclick=()=>{$('q').value='';$('q').focus()};$('more').onclick=()=>muat();
+onpopstate=()=>{$('q').value=new URLSearchParams(location.search).get('q')||'';cari($('q').value)};onpopstate();
+</script></body></html>
