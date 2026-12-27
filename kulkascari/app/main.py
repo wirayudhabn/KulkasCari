@@ -10,6 +10,10 @@ mesin = Mesin()
 def beranda():
     return FileResponse("static/index.html")
 
+@app.get("/favicon.svg")
+def favicon():
+    return FileResponse("static/favicon.svg", media_type="image/svg+xml")
+
 @app.get("/api/search")
 def search(q: str = Query("", max_length=200), mulai: int = Query(0, ge=0), model: str = "M2"):
     return mesin.hasil(q, model, mulai)
